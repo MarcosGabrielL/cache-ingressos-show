@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis-show
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+      - redis-data:/data
+    command: redis-server /usr/local/etc/redis/redis.conf
+    restart: unless-stopped
+    networks:
+      - show-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres-show
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ingressos_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_ROOT_PASSWORD: 123456
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: unless-stopped
+    networks:
+      - show-network
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    container_name: redis-insight
+    ports:
+      - "5540:5540"
+    volumes:
+      - redis-insight-data:/db
+    restart: unless-stopped
+    networks:
+      - show-network
+
+volumes:
+  redis-data:
+  postgres-data:
+  redis-insight-data:
+
+networks:
+  show-network:
+    driver: bridge
